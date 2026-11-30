@@ -14,6 +14,13 @@ def test_download_url_joins_without_double_slash():
     assert download_url("myplugin/x.pkg") == "https://downloads.test/myplugin/x.pkg"
 
 
+def test_download_url_encodes_spaces():
+    assert (
+        download_url("light leaks/Studio Asset - Smooth Motion.zip")
+        == "https://downloads.test/light%20leaks/Studio%20Asset%20-%20Smooth%20Motion.zip"
+    )
+
+
 def test_size_from_content_length():
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.method == "HEAD"

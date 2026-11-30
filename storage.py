@@ -1,8 +1,11 @@
 """
 Download storage (Cloudflare R2, public bucket): PaddleSync only reads the size of a product's file.
 
-A file is at DOWNLOAD_STORAGE_BASE_URL + "/" + download_path (ProductVersion.download_path).
+A file is at DOWNLOAD_STORAGE_BASE_URL + "/" + download_path (ProductVersion.download_path), each path
+segment percent-encoded (spaces -> %20), the same URL as the website's downloadHref().
 """
+from urllib.parse import quote
+
 import httpx
 
 from config import settings
@@ -13,7 +16,7 @@ TIMEOUT_SECONDS = 5.0
 
 
 def download_url(path: str) -> str:
-    return f"{settings.DOWNLOAD_STORAGE_BASE_URL.rstrip('/')}/{path}"
+    return f"{settings.DOWNLOAD_STORAGE_BASE_URL.rstrip('/')}/{quote(path, safe='/')}"
 
 
 async def fetch_download_size(path: str, transport: httpx.AsyncBaseTransport | None = None) -> int | None:

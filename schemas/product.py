@@ -20,12 +20,15 @@ BundleId = Annotated[
 # Current version label, e.g. "1.2.0" (ProductVersion.label is 32 characters)
 VersionLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
 
-# File in the download storage, relative to DOWNLOAD_STORAGE_BASE_URL, e.g. "trim-assist/TrimAssist-1.2.0.pkg".
-# Slash-separated segments of letters, digits, ".", "_" and "-": no leading "/", no empty segment, and no
+# File in the download storage, relative to DOWNLOAD_STORAGE_BASE_URL, e.g. "trim-assist/TrimAssist-1.2.0.pkg"
+# or "assets/Studio Asset - Smooth Motion.zip". Not URL-encoded: spaces are typed as is ("%" is rejected), and
+# readers encode each segment when building the URL. Slash-separated segments of letters, digits, ".", "_", "-"
+# and spaces, a segment never starting or ending with a space: no leading "/", no empty segment, and no
 # "." or ".." segment (checked below), so it can't point outside the storage. ProductVersion.download_path is 512.
+_SEGMENT = r"[A-Za-z0-9._-]+(?: +[A-Za-z0-9._-]+)*"
 DownloadPath = Annotated[
     str,
-    StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$", max_length=512),
+    StringConstraints(strip_whitespace=True, pattern=rf"^{_SEGMENT}(?:/{_SEGMENT})*$", max_length=512),
 ]
 
 # Product.name is 255 characters

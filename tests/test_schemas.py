@@ -99,7 +99,11 @@ def test_product_invalid_type(product_type):
         ProductWebhook.model_validate(payload)
 
 
-@pytest.mark.parametrize("download", ["MyPlugin.pkg", "a/b/My_Plugin-1.0.pkg", " myplugin/x.pkg "])
+@pytest.mark.parametrize(
+    "download",
+    ["MyPlugin.pkg", "a/b/My_Plugin-1.0.pkg", " myplugin/x.pkg ", "a b.pkg",
+     "Studio Asset - Smooth Motion.zip", "light leaks/FCPX  Light Leaks.zip"],
+)
 def test_product_valid_download(download):
     payload = load("product.updated")
     payload["data"]["custom_data"]["download"] = download
@@ -108,7 +112,8 @@ def test_product_valid_download(download):
 
 @pytest.mark.parametrize(
     "download",
-    ["", "/myplugin/x.pkg", "myplugin/", "a//b.pkg", "../x.pkg", "a/../b.pkg", "./x.pkg", "a b.pkg",
+    ["", "/myplugin/x.pkg", "myplugin/", "a//b.pkg", "../x.pkg", "a/../b.pkg", "./x.pkg", "a /b.pkg",
+     "a/ b.pkg", "Studio%20Asset.zip", "a\tb.pkg",
      "https://x.com/a.pkg", "a/" + "x" * 511, None],
 )
 def test_product_invalid_download(download):
