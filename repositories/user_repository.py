@@ -21,7 +21,7 @@ EMAIL_CONSTRAINT = "uq_User_email"
 
 class UpsertedOrder(NamedTuple):
     order_id: int
-    # What the new order log shows: items with their product name and type, user name, total
+    # What the new order log shows: items with their product name and type, user email, total
     log: OrderLog
 
 
@@ -83,7 +83,7 @@ class UserRepository(Database):
         custom_data (Order.claim_hash).
         Idempotent: a retry returns the existing order and does not duplicate items, and never clears a
         stored claim hash.
-        The user and license lookups also read what the new order log shows (user name, product name and
+        The user and license lookups also read what the new order log shows (user email, product name and
         type, trial or not): no extra query.
 
         Args:
@@ -100,7 +100,7 @@ class UserRepository(Database):
 
         with self.session() as s:
             user = s.execute(
-                select(UserRow.id, UserRow.name).where(UserRow.paddle_customer_id == order.customer_id)
+                select(UserRow.id, UserRow.email).where(UserRow.paddle_customer_id == order.customer_id)
             ).one_or_none()
             if user is None:
                 raise MissingDependencyError("User", order.customer_id, "transaction", order.id)
@@ -160,7 +160,7 @@ class UserRepository(Database):
 
         log = OrderLog(
             paddle_order_id=order.id,
-            user_name=user.name,
+            user_email=user.email,
             total=order.details.totals.grand_total,
             currency=order.details.totals.currency_code,
             items=[
