@@ -24,6 +24,10 @@ class PaddleSyncAPISettings(BaseSettings):
     # Product custom_data `download` paths are relative to it. Required: the service doesn't start without it
     DOWNLOAD_STORAGE_BASE_URL: str
 
+    # Website catalog cache (see website.py): POSTed after a product or price is written, so a new
+    # version or price shows at once. Optional: either empty, no call (the site refreshes every 5 minutes)
+    WEB_REVALIDATE_URL: str = ""
+    REVALIDATE_SECRET: str = ""
 
 
 settings = PaddleSyncAPISettings() # type: ignore
