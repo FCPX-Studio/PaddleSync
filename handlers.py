@@ -28,7 +28,7 @@ from schemas.price import Price
 from schemas.product import Product
 from schemas.transaction import Transaction
 
-from storage import fetch_download_size
+from storage import download_url, fetch_download_size
 from website import revalidate_catalog
 
 
@@ -62,8 +62,9 @@ async def handle_product(event: PaddleEvent) -> bool:
     product = Product.model_validate(event.payload)
     # Before the DB write, never inside its transaction. On every product event, stale ones included:
     # product events are rare, and a size missing after a failed request is filled in by the next one
-    download_size = await fetch_download_size(product.custom_data.download)
-    written = product_repository.upsert_product(product, download_size)
+    url = download_url(product.custom_data.download)
+    download_size = await fetch_download_size(url)
+    written = product_repository.upsert_product(product, url, download_size)
     if written:
         await revalidate_catalog()  # after the commit, never fails the event
     return _applied_or_stale(event, written, product.id)

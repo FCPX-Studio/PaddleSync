@@ -22,18 +22,19 @@ class ProductRepository(Database):
     Writes the product catalog from Paddle: Product, ProductVersion and ProductLicense
     """
 
-    def upsert_product(self, product: Product, download_size: int | None) -> bool:
+    def upsert_product(self, product: Product, download_url: str, download_size: int | None) -> bool:
         """
         Insert or update the Product matching a Paddle product (name, custom_data bundle_id and type).
         Its custom_data `version` becomes the current version (version_id): the ProductVersion with this
-        label is created, or updated with the custom_data `download` (same version, new file: no new version).
+        label is created, or updated with this download (same version, new file: no new version).
         Stale webhooks are skipped: the row is only updated if the product's `updated_at` is not older
         than the stored one (Paddle does not guarantee delivery order, and redelivers old events),
         the version included.
 
         Args:
             product (Product): Paddle product
-            download_size (int | None): Size in bytes of the custom_data `download` file, None if unknown
+            download_url (str): Public URL of the custom_data `download` file (storage.download_url)
+            download_size (int | None): Size in bytes of that file, None if unknown
 
         Raises:
             BundleIdConflictError: Another product already uses this bundle ID (permanent, not retried)
@@ -67,9 +68,7 @@ class ProductRepository(Database):
                 product_id = s.execute(stmt).scalar_one_or_none()
                 if product_id is None:
                     return False  # stale: a newer version of this product is already stored
-                self._set_version(
-                    s, product_id, product.custom_data.version, product.custom_data.download, download_size
-                )
+                self._set_version(s, product_id, product.custom_data.version, download_url, download_size)
                 return True
         except IntegrityError as e:
             if isinstance(e.orig, pg_errors.UniqueViolation) and e.orig.diag.constraint_name == BUNDLE_ID_CONSTRAINT:
@@ -78,7 +77,7 @@ class ProductRepository(Database):
 
     @staticmethod
     def _set_version(
-        s: Session, product_id: int, label: str, download_path: str, download_size: int | None
+        s: Session, product_id: int, label: str, download_url: str, download_size: int | None
     ) -> None:
         """
         Point the product to its version `label`, created if missing, else given this download.
@@ -89,15 +88,15 @@ class ProductRepository(Database):
         request failed this time), and clears it when the file changed (the old size is another file's).
         """
         stmt = insert(ProductVersionRow).values(
-            product_id=product_id, label=label, download_path=download_path, download_size=download_size
+            product_id=product_id, label=label, download_url=download_url, download_size=download_size
         )
         stmt = stmt.on_conflict_do_update(
             index_elements=[ProductVersionRow.product_id, ProductVersionRow.label],
             set_={
-                "download_path": stmt.excluded.download_path,
+                "download_url": stmt.excluded.download_url,
                 "download_size": case(
                     (
-                        ProductVersionRow.download_path == stmt.excluded.download_path,
+                        ProductVersionRow.download_url == stmt.excluded.download_url,
                         func.coalesce(stmt.excluded.download_size, ProductVersionRow.download_size),
                     ),
                     else_=stmt.excluded.download_size,

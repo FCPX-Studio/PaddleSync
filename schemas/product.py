@@ -22,9 +22,10 @@ VersionLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_lengt
 
 # File in the download storage, relative to DOWNLOAD_STORAGE_BASE_URL, e.g. "trim-assist/TrimAssist-1.2.0.pkg"
 # or "assets/Studio Asset - Smooth Motion.zip". Not URL-encoded: spaces are typed as is ("%" is rejected), and
-# readers encode each segment when building the URL. Slash-separated segments of letters, digits, ".", "_", "-"
+# storage.download_url encodes each segment. Slash-separated segments of letters, digits, ".", "_", "-"
 # and spaces, a segment never starting or ending with a space: no leading "/", no empty segment, and no
-# "." or ".." segment (checked below), so it can't point outside the storage. ProductVersion.download_path is 512.
+# "." or ".." segment (checked below), so it can't point outside the storage. 512 characters: once encoded
+# (spaces -> %20) and prefixed with the base URL, it always fits ProductVersion.download_url (2048).
 _SEGMENT = r"[A-Za-z0-9._-]+(?: +[A-Za-z0-9._-]+)*"
 DownloadPath = Annotated[
     str,
@@ -48,8 +49,9 @@ class ProductCustomData(PaddleModel):
     version: VersionLabel
     # -> Product.type. Not Paddle's own product `type` ("standard" / "custom"), which is ignored
     type: Literal["plugin", "asset"]
-    # -> ProductVersion.download_path of `version`. Upload the file before saving the product in Paddle:
-    # PaddleSync reads its size when the webhook arrives
+    # -> ProductVersion.download_url of `version` (DOWNLOAD_STORAGE_BASE_URL + this path, encoded): the base URL
+    # never goes in Paddle. Upload the file before saving the product in Paddle: PaddleSync reads its size
+    # when the webhook arrives
     download: DownloadPath
 
     @field_validator("download")

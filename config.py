@@ -21,7 +21,8 @@ class PaddleSyncAPISettings(BaseSettings):
     APP_DESCRIPTION: str = "Bridge between Paddle events and DB. Listen, validates and update data in Postgres."
 
     # Public base URL of the download storage (Cloudflare R2 bucket), e.g. "https://download.fcpxstudio.shop".
-    # Product custom_data `download` paths are relative to it. Required: the service doesn't start without it
+    # Product custom_data `download` paths are relative to it; PaddleSync stores the full URL
+    # (ProductVersion.download_url), the only service that needs this. Required: the service doesn't start without it
     DOWNLOAD_STORAGE_BASE_URL: str
 
     # Website catalog cache (see website.py): POSTed after a product or price is written, so a new

@@ -7,7 +7,8 @@ from storage import download_url, fetch_download_size
 
 
 def size_with(handler) -> int | None:
-    return asyncio.run(fetch_download_size("myplugin/MyPlugin-1.0.0.pkg", transport=httpx.MockTransport(handler)))
+    url = download_url("myplugin/MyPlugin-1.0.0.pkg")
+    return asyncio.run(fetch_download_size(url, transport=httpx.MockTransport(handler)))
 
 
 def test_download_url_joins_without_double_slash():
