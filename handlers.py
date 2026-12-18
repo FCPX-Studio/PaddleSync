@@ -17,8 +17,8 @@ Errors (see listener.hot_event):
 from logger import logger
 from collections.abc import Awaitable, Callable
 
-from events import EventPublisher, OrderReady, OrderRefunded, PaddleEvent
-from events.streams import ORDERS_READY, ORDERS_REFUNDED
+from events import AddToSegment, EventPublisher, OrderReady, OrderRefunded, PaddleEvent
+from events.streams import ADD_TO_SEGMENT, ORDERS_READY, ORDERS_REFUNDED
 
 from repositories import UserRepository, ProductRepository
 
@@ -90,8 +90,10 @@ async def handle_transaction_completed(event: PaddleEvent) -> bool:
 
     order = user_repository.upsert_order(transaction)
     # After the commit. If publishing fails the event is retried: upsert_order returns the same
-    # order and the event is published again, so AuthAPI must be idempotent too (it is).
+    # order and both events are published again, so AuthAPI and EmailTalker must be idempotent too (they are).
     await _get_publisher().publish(ORDERS_READY, OrderReady(order_id=order.order_id, paddle_order_id=transaction.id))
+    # Every order, free, trial or paid: EmailTalker adds its customer to the Resend segment of each product
+    await _get_publisher().publish(ADD_TO_SEGMENT, AddToSegment(order_id=order.order_id))
 
     # Never fails the event: a retry would publish the order again
     try:
